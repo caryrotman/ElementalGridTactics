@@ -698,7 +698,7 @@ function showStart() {
 
 function startGame() {
     document.getElementById('start-screen').style.display = 'none';
-    document.getElementById('game-screen').style.display = '';
+    document.getElementById('game-screen').style.display = 'block';
     document.getElementById('p2-label').textContent = gameMode === 'cpu' ? '🤖 CPU' : '🛡 Player 2';
     buildGrid();
     initState();
@@ -971,10 +971,11 @@ function isPartOf3Chain(r, c, player) {
 // ============================================================
 function endGame(winner, winLine) {
     isOver = true;
+    render();
+    // Apply win highlights AFTER render() (which resets all cell classes)
     for (const [wr, wc] of winLine) {
         document.getElementById(`c-${wr}-${wc}`)?.classList.add('win-cell');
     }
-    render();
 
     const title = document.getElementById('go-title');
     const msg   = document.getElementById('go-msg');
