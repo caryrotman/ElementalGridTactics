@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elemental Grid Tactics</title>
+    <style>
+        :root {
+            --fire: #ff4500;
+            --fire-bg: rgba(255,69,0,0.15);
+            --water: #1e90ff;
+            --water-bg: rgba(30,144,255,0.15);
+            --earth: #3cb371;
+            --earth-bg: rgba(60,179,113,0.15);
+            --p1: #f06292;
+            --p1-bg: rgba(240,98,146,0.12);
+            --p2: #4fc3f7;
+            --p2-bg: rgba(79,195,247,0.12);
+            --bg: #111827;
+            --surface: #1f2937;
+            --surface2: #374151;
+            --border: #374151;
+            --text: #f3f4f6;
+            --text-dim: #9ca3af;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* ---- START SCREEN ---- */
+        #start-screen {
+            text-align: center;
+            max-width: 480px;
+        }
+
+        #start-screen h1 {
+            font-size: 2.6em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff4500 0%, #4fc3f7 50%, #3cb371 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+        }
+
+        #start-screen .tagline {
+            color: var(--text-dim);
+            margin-bottom: 32px;
+            font-size: 1em;
+        }
+
+        .start-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .mode-buttons {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 16px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            background: var(--surface2);
+            color: var(--text);
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn:hover { border-color: var(--p1); background: var(--p1-bg); }
+        .mode-btn.selected { border-color: var(--p1); background: var(--p1-bg); }
+        .mode-btn .mode-icon { font-size: 1.6em; display: block; margin-bottom: 4px; }
+
+        .start-btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .start-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102,126,234,0.4); }
+
+        .rules-toggle {
+            color: var(--text-dim);
+            font-size: 0.85em;
+            cursor: pointer;
+            margin-top: 16px;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+        }
+
+        .rules-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 12px;
+            text-align: left;
+            border: 1px solid var(--border);
+            font-size: 0.85em;
+            display: none;
+        }
+
+        .rules-panel.open { display: block; }
+
+        .rules-panel h3 {
+            font-size: 1em;
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        .rules-panel ul { margin-left: 16px; }
+        .rules-panel li { margin-bottom: 5px; color: var(--text-dim); line-height: 1.5; }
+        .rules-panel .el-fire { color: var(--fire); }
+        .rules-panel .el-water { color: var(--water); }
+        .rules-panel .el-earth { color: var(--earth); }
+
+        /* ---- GAME SCREEN ---- */
+        #game-screen { display: none; width: 100%; max-width: 960px; }
+
+        .game-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .game-header h1 {
+            font-size: 1.5em;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff4500, #4fc3f7, #3cb371);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-btns { display: flex; gap: 8px; }
+
+        .btn-sm {
+            padding: 6px 14px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--surface);
+            color: var(--text-dim);
+            font-size: 0.82em;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-sm:hover { border-color: var(--p1); color: var(--text); }
+
+        /* Game layout */
+        .game-layout {
+            display: grid;
+            grid-template-columns: 160px 1fr 160px;
+            grid-template-rows: auto;
+            gap: 16px;
+            align-items: start;
+        }
+
+        /* Player panels */
+        .player-panel {
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 14px;
+            border: 2px solid var(--border);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .player-panel.active-p1 { border-color: var(--p1); box-shadow: 0 0 16px rgba(240,98,146,0.3); }
+        .player-panel.active-p2 { border-color: var(--p2); box-shadow: 0 0 16px rgba(79,195,247,0.3); }
+
+        .panel-name {
+            font-size: 0.95em;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .p1-panel .panel-name { color: var(--p1); }
+        .p2-panel .panel-name { color: var(--p2); }
+
+        .elem-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 7px;
+            font-size: 0.82em;
+        }
+
+        .elem-icon { font-size: 1.1em; width: 20px; text-align: center; }
+
+        .bar-wrap { flex: 1; height: 5px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .fire-bar { background: var(--fire); }
+        .water-bar { background: var(--water); }
+        .earth-bar { background: var(--earth); }
+
+        .count-label { font-size: 0.8em; color: var(--text-dim); min-width: 18px; text-align: right; }
+
+        .overwrite-pill {
+            display: inline-block;
+            font-size: 0.7em;
+            padding: 3px 8px;
+            border-radius: 20px;
+            margin-top: 6px;
+            background: var(--surface2);
+            color: var(--text-dim);
+        }
+
+        .overwrite-pill.ready {
+            background: rgba(255,215,0,0.12);
+            color: gold;
+            border: 1px solid rgba(255,215,0,0.4);
+        }
+
+        /* Board center column */
+        .board-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .turn-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 18px;
+            border-radius: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-weight: 600;
+            font-size: 0.95em;
+            transition: color 0.3s;
+        }
+
+        .turn-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--p1);
+            transition: background 0.3s;
+        }
+
+        /* Element picker */
+        .elem-picker {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .pick-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.18s;
+            min-width: 64px;
+            font-size: 0.8em;
+        }
+
+        .pick-btn .pick-icon { font-size: 1.4em; }
+        .pick-btn .pick-label { font-weight: 600; }
+        .pick-btn .pick-count { color: var(--text-dim); font-size: 0.85em; }
+
+        .pick-btn:hover:not(:disabled) { transform: translateY(-2px); }
+
+        .pick-btn.sel-fire { border-color: var(--fire); background: var(--fire-bg); box-shadow: 0 0 10px rgba(255,69,0,0.3); }
+        .pick-btn.sel-water { border-color: var(--water); background: var(--water-bg); box-shadow: 0 0 10px rgba(30,144,255,0.3); }
+        .pick-btn.sel-earth { border-color: var(--earth); background: var(--earth-bg); box-shadow: 0 0 10px rgba(60,179,113,0.3); }
+
+        .pick-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+        .overwrite-action-btn {
+            padding: 8px 14px;
+            border: 2px solid rgba(255,215,0,0.4);
+            border-radius: 10px;
+            background: rgba(255,215,0,0.08);
+            color: gold;
+            font-size: 0.8em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s;
+            white-space: nowrap;
+        }
+
+        .overwrite-action-btn:hover:not(:disabled) { background: rgba(255,215,0,0.18); }
+        .overwrite-action-btn.active-ow { background: rgba(255,215,0,0.25); box-shadow: 0 0 12px rgba(255,215,0,0.4); }
+        .overwrite-action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* Board grid */
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            background: #0d1117;
+            padding: 10px;
+            border-radius: 14px;
+            border: 2px solid var(--border);
+        }
+
+        .cell {
+            width: 78px;
+            height: 78px;
+            background: var(--surface);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            border: 2px solid transparent;
+            transition: background 0.15s, transform 0.15s, border-color 0.2s;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .cell:hover.clickable { background: var(--surface2); transform: scale(1.04); }
+
+        .cell.p1-owned { background: var(--p1-bg); border-color: rgba(240,98,146,0.5); }
+        .cell.p2-owned { background: var(--p2-bg); border-color: rgba(79,195,247,0.5); }
+
+        .cell-icon { font-size: 2em; line-height: 1; position: relative; z-index: 1; }
+
+        .owner-dot {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        .p1-dot { background: var(--p1); }
+        .p2-dot { background: var(--p2); }
+
+        .rooted-shield {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            font-size: 0.7em;
+            opacity: 0.85;
+        }
+
+        /* Rooted earth ring */
+        .cell.rooted { box-shadow: inset 0 0 0 2px rgba(60,179,113,0.7); }
+
+        /* Pressure zone */
+        .cell.pressure::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 6px;
+            background: radial-gradient(circle at 50% 50%, rgba(255,100,0,0.12), transparent 70%);
+            pointer-events: none;
+        }
+
+        /* Overwrite target highlight */
+        .cell.ow-target { border-color: gold !important; cursor: pointer; }
+        .cell.ow-target::before {
+            content: '⚡';
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            font-size: 0.65em;
+            z-index: 2;
+        }
+
+        /* Win cell */
+        .cell.win-cell {
+            border-color: gold !important;
+            background: rgba(255,215,0,0.2) !important;
+            animation: win-glow 0.9s ease-in-out infinite;
+        }
+
+        @keyframes win-glow {
+            0%, 100% { box-shadow: 0 0 8px rgba(255,215,0,0.4); }
+            50% { box-shadow: 0 0 22px rgba(255,215,0,0.8); }
+        }
+
+        /* Placement animation */
+        @keyframes pop-in {
+            0% { transform: scale(0.4); opacity: 0.3; }
+            70% { transform: scale(1.12); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .cell.just-placed .cell-icon { animation: pop-in 0.28s ease; }
+
+        /* Removal flash */
+        @keyframes burn-out {
+            0% { background: rgba(255,100,0,0.6); }
+            100% { background: var(--surface); }
+        }
+
+        @keyframes splash-out {
+            0% { background: rgba(30,144,255,0.6); }
+            100% { background: var(--surface); }
+        }
+
+        .cell.burn-flash { animation: burn-out 0.45s ease forwards; }
+        .cell.splash-flash { animation: splash-out 0.45s ease forwards; }
+
+        /* Log panel */
+        .log-panel {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            border-radius: 10px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            max-height: 90px;
+            overflow-y: auto;
+        }
+
+        .log-inner { display: flex; flex-direction: column; gap: 2px; }
+
+        .log-line {
+            font-size: 0.78em;
+            color: var(--text-dim);
+            line-height: 1.4;
+        }
+
+        .log-line.p1-log { color: #f9a8d4; }
+        .log-line.p2-log { color: #7dd3fc; }
+        .log-line.sys-log { color: #a3e635; font-style: italic; }
+
+        /* Game over overlay */
+        #game-over {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.82);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-over.show { display: flex; }
+
+        .go-card {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 40px 48px;
+            text-align: center;
+            border: 2px solid gold;
+            box-shadow: 0 0 50px rgba(255,215,0,0.25);
+            max-width: 360px;
+        }
+
+        .go-card h2 { font-size: 2em; margin-bottom: 8px; }
+        .go-card p { color: var(--text-dim); margin-bottom: 24px; font-size: 0.95em; }
+
+        .btn-primary {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin: 0 6px;
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(102,126,234,0.4); }
+
+        /* CPU thinking indicator */
+        .cpu-thinking {
+            font-size: 0.8em;
+            color: var(--text-dim);
+            font-style: italic;
+            display: none;
+        }
+
+        .cpu-thinking.show { display: block; }
+
+        @media (max-width: 680px) {
+            .game-layout { grid-template-columns: 1fr; }
+            .player-panel { display: none; }
+            .cell { width: 58px; height: 58px; }
+            .cell-icon { font-size: 1.5em; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="start-screen">
+    <h1>Elemental Grid Tactics</h1>
+    <p class="tagline">5×5 grid · 4 in a row · Fire burns, Water douses, Earth endures</p>
+
+    <div class="start-card">
+        <div class="mode-buttons">
+            <button class="mode-btn selected" id="mode-2p" onclick="setMode('2p')">
+                <span class="mode-icon">👥</span>
+                2 Players
+            </button>
+            <button class="mode-btn" id="mode-cpu" onclick="setMode('cpu')">
+                <span class="mode-icon">🤖</span>
+                vs CPU
+            </button>
+        </div>
+        <button class="start-btn" onclick="startGame()">⚡ Start Game</button>
+    </div>
+
+    <button class="rules-toggle" onclick="toggleRules()">📖 How to Play</button>
+    <div class="rules-panel" id="rules-panel">
+        <h3>Quick Rules</h3>
+        <ul>
+            <li><strong>Goal:</strong> Get 4 of your tiles in a row (any element counts).</li>
+            <li class="el-fire">🔥 <strong>Fire</strong>: Burns adjacent unprotected <span class="el-earth">Earth</span> tiles on placement. Removed by Water.</li>
+            <li class="el-water">💧 <strong>Water</strong>: Removes adjacent Fire tiles on placement.</li>
+            <li class="el-earth">🌱 <strong>Earth</strong>: Defensive. Two or more connected same-player Earth tiles form a <strong>Rooted Group</strong> — immune to Fire.</li>
+            <li>🛡 <strong>Rooted Groups</strong>: Connect your Earth tiles to protect them from Fire.</li>
+            <li>⚡ <strong>Overwrite</strong> (once per player): Replace an opponent tile — cannot overwrite tiles in a 3-in-a-row chain.</li>
+            <li><strong>Limits:</strong> Fire 8×, Water 8×, Earth unlimited.</li>
+            <li>If the board fills, the player with more tiles wins.</li>
+        </ul>
+    </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen">
+    <div class="game-header">
+        <h1>Elemental Grid Tactics</h1>
+        <div class="header-btns">
+            <span class="cpu-thinking" id="cpu-thinking">🤖 CPU thinking…</span>
+            <button class="btn-sm" onclick="showStart()">← Menu</button>
+            <button class="btn-sm" onclick="restartGame()">↺ Restart</button>
+        </div>
+    </div>
+
+    <div class="game-layout">
+        <!-- Player 1 Panel -->
+        <div class="player-panel p1-panel" id="panel-p1">
+            <div class="panel-name" id="p1-label">⚔ Player 1</div>
+            <div class="elem-row">
+                <span class="elem-icon">🔥</span>
+                <div class="bar-wrap"><div class="bar-fill fire-bar" id="p1-fire-bar"></div></div>
+                <span class="count-label" id="p1-fire-ct">8</span>
+            </div>
+            <div class="elem-row">
+                <span class="elem-icon">💧</span>
+                <div class="bar-wrap"><div class="bar-fill water-bar" id="p1-water-bar"></div></div>
+                <span class="count-label" id="p1-water-ct">8</span>
+            </div>
+            <div class="elem-row">
+                <span class="elem-icon">🌱</span>
+                <div class="bar-wrap"><div class="bar-fill earth-bar" style="width:100%"></div></div>
+                <span class="count-label">∞</span>
+            </div>
+            <div class="overwrite-pill ready" id="p1-ow-pill">⚡ Overwrite: Ready</div>
+        </div>
+
+        <!-- Board center -->
+        <div class="board-center">
+            <div class="turn-bar">
+                <div class="turn-dot" id="turn-dot"></div>
+                <span id="turn-label">Player 1's Turn</span>
+            </div>
+
+            <div class="elem-picker" id="elem-picker">
+                <button class="pick-btn" data-el="fire" onclick="selectElement('fire')">
+                    <span class="pick-icon">🔥</span>
+                    <span class="pick-label">Fire</span>
+                    <span class="pick-count" id="sel-fire-ct">8</span>
+                </button>
+                <button class="pick-btn" data-el="water" onclick="selectElement('water')">
+                    <span class="pick-icon">💧</span>
+                    <span class="pick-label">Water</span>
+                    <span class="pick-count" id="sel-water-ct">8</span>
+                </button>
+                <button class="pick-btn" data-el="earth" onclick="selectElement('earth')">
+                    <span class="pick-icon">🌱</span>
+                    <span class="pick-label">Earth</span>
+                    <span class="pick-count">∞</span>
+                </button>
+                <button class="overwrite-action-btn" id="ow-btn" onclick="toggleOverwrite()">⚡ Overwrite</button>
+            </div>
+
+            <div class="board-grid" id="board-grid"></div>
+        </div>
+
+        <!-- Player 2 Panel -->
+        <div class="player-panel p2-panel" id="panel-p2">
+            <div class="panel-name" id="p2-label">🛡 Player 2</div>
+            <div class="elem-row">
+                <span class="elem-icon">🔥</span>
+                <div class="bar-wrap"><div class="bar-fill fire-bar" id="p2-fire-bar"></div></div>
+                <span class="count-label" id="p2-fire-ct">8</span>
+            </div>
+            <div class="elem-row">
+                <span class="elem-icon">💧</span>
+                <div class="bar-wrap"><div class="bar-fill water-bar" id="p2-water-bar"></div></div>
+                <span class="count-label" id="p2-water-ct">8</span>
+            </div>
+            <div class="elem-row">
+                <span class="elem-icon">🌱</span>
+                <div class="bar-wrap"><div class="bar-fill earth-bar" style="width:100%"></div></div>
+                <span class="count-label">∞</span>
+            </div>
+            <div class="overwrite-pill ready" id="p2-ow-pill">⚡ Overwrite: Ready</div>
+        </div>
+
+        <!-- Log -->
+        <div class="log-panel" id="log-panel">
+            <div class="log-inner" id="log-inner"></div>
+        </div>
+    </div>
+</div>
+
+<!-- GAME OVER -->
+<div id="game-over">
+    <div class="go-card">
+        <h2 id="go-title">Game Over</h2>
+        <p id="go-msg">A winner has emerged.</p>
+        <button class="btn-primary" onclick="restartGame()">↺ Play Again</button>
+        <button class="btn-primary" onclick="showStart()">⌂ Menu</button>
+    </div>
+</div>
+
+<script>
+// ============================================================
+//  CONSTANTS
+// ============================================================
+const GRID = 5;
+const WIN  = 4;
+const FIRE_MAX  = 8;
+const WATER_MAX = 8;
+
+// ============================================================
+//  GAME STATE
+// ============================================================
+let board;           // [r][c] = { player: null|1|2, el: null|'fire'|'water'|'earth' }
+let current;         // 1 or 2
+let counts;          // { 1: { fire, water }, 2: { fire, water } }
+let owUsed;          // { 1: bool, 2: bool }
+let owMode;          // bool — current player is about to overwrite
+let selectedEl;      // 'fire'|'water'|'earth'
+let isOver;
+let gameMode;        // '2p' | 'cpu'
+let justPlaced;      // 'r-c' key
+let recentlyAffected; // Set of 'r-c' keys (burn/splash animations)
+
+// ============================================================
+//  UI SETUP
+// ============================================================
+function setMode(m) {
+    gameMode = m;
+    document.getElementById('mode-2p').classList.toggle('selected', m === '2p');
+    document.getElementById('mode-cpu').classList.toggle('selected', m === 'cpu');
+}
+
+function toggleRules() {
+    document.getElementById('rules-panel').classList.toggle('open');
+}
+
+function showStart() {
+    document.getElementById('start-screen').style.display = '';
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('game-over').classList.remove('show');
+}
+
+function startGame() {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = '';
+    document.getElementById('p2-label').textContent = gameMode === 'cpu' ? '🤖 CPU' : '🛡 Player 2';
+    buildGrid();
+    initState();
+}
+
+function restartGame() {
+    document.getElementById('game-over').classList.remove('show');
+    buildGrid();
+    initState();
+}
+
+function initState() {
+    board = Array.from({length: GRID}, () =>
+        Array.from({length: GRID}, () => ({ player: null, el: null }))
+    );
+    current = 1;
+    counts  = { 1: { fire: FIRE_MAX, water: WATER_MAX }, 2: { fire: FIRE_MAX, water: WATER_MAX } };
+    owUsed  = { 1: false, 2: false };
+    owMode  = false;
+    selectedEl = 'fire';
+    isOver = false;
+    justPlaced = null;
+    recentlyAffected = new Set();
+
+    document.getElementById('log-inner').innerHTML = '';
+    log('Game started! Player 1 goes first.', 'sys');
+    render();
+}
+
+// ============================================================
+//  GRID DOM BUILD
+// ============================================================
+function buildGrid() {
+    const grid = document.getElementById('board-grid');
+    grid.innerHTML = '';
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.id = `c-${r}-${c}`;
+            cell.onclick = () => handleClick(r, c);
+            grid.appendChild(cell);
+        }
+    }
+}
+
+// ============================================================
+//  CLICK HANDLER
+// ============================================================
+function handleClick(r, c) {
+    if (isOver) return;
+    if (gameMode === 'cpu' && current === 2) return; // CPU's turn
+
+    const cell = board[r][c];
+
+    if (owMode) {
+        // Must target opponent tile
+        if (!cell.player || cell.player === current) {
+            log('Select an opponent tile to overwrite.', 'sys');
+            return;
+        }
+        if (isPartOf3Chain(r, c, cell.player)) {
+            log('Cannot overwrite: tile is part of a 3-in-a-row chain!', 'sys');
+            return;
+        }
+        if (selectedEl !== 'earth' && counts[current][selectedEl] <= 0) {
+            log(`No ${selectedEl} remaining!`, 'sys');
+            return;
+        }
+        doPlace(r, c, true);
+        return;
+    }
+
+    // Normal: must be empty
+    if (cell.player !== null) return;
+
+    if (selectedEl !== 'earth' && counts[current][selectedEl] <= 0) {
+        log(`No ${selectedEl} remaining! Choose another element.`, 'sys');
+        return;
+    }
+
+    doPlace(r, c, false);
+}
+
+// ============================================================
+//  CORE PLACEMENT
+// ============================================================
+function doPlace(r, c, isOverwrite) {
+    if (isOverwrite) {
+        owUsed[current] = true;
+        owMode = false;
+    }
+
+    if (selectedEl !== 'earth') counts[current][selectedEl]--;
+
+    board[r][c] = { player: current, el: selectedEl };
+    justPlaced = `${r}-${c}`;
+    recentlyAffected = new Set();
+
+    const removed = resolveEffects(r, c, selectedEl, current);
+
+    const elIcons = { fire:'🔥', water:'💧', earth:'🌱' };
+    const posStr  = `${String.fromCharCode(65+c)}${r+1}`;
+    let msg = `${elIcons[selectedEl]} ${selectedEl} at ${posStr}`;
+    if (isOverwrite) msg = `⚡ Overwrite → ${msg}`;
+    if (removed.length) msg += ` (removed ${removed.length})`;
+    log(msg, current);
+
+    // Immediate render (shows placement + removals)
+    render();
+
+    // After short delay: resolve win / switch turn
+    setTimeout(() => {
+        justPlaced = null;
+        recentlyAffected = new Set();
+
+        const winLine = findWin(current);
+        if (winLine.length >= WIN) {
+            endGame(current, winLine);
+            return;
+        }
+
+        if (boardFull()) {
+            const p1 = countOf(1), p2 = countOf(2);
+            if      (p1 > p2) endGame(1, []);
+            else if (p2 > p1) endGame(2, []);
+            else               endGame(0, []);
+            return;
+        }
+
+        // Switch player
+        current = current === 1 ? 2 : 1;
+        // Reset selection to first available for new player
+        if (selectedEl !== 'earth' && counts[current][selectedEl] <= 0) {
+            selectedEl = counts[current].fire > 0 ? 'fire'
+                       : counts[current].water > 0 ? 'water'
+                       : 'earth';
+        }
+
+        render();
+
+        // CPU turn
+        if (gameMode === 'cpu' && current === 2 && !isOver) {
+            document.getElementById('cpu-thinking').classList.add('show');
+            setTimeout(() => {
+                document.getElementById('cpu-thinking').classList.remove('show');
+                doCpuMove();
+            }, 600);
+        }
+    }, 380);
+}
+
+// ============================================================
+//  ELEMENTAL EFFECTS
+// ============================================================
+function resolveEffects(r, c, el, player) {
+    const removed = [];
+    if (el === 'fire') {
+        const rooted = getRooted();
+        for (const [nr, nc] of adj(r, c)) {
+            if (board[nr][nc].el === 'earth' && !rooted.has(`${nr}-${nc}`)) {
+                removed.push([nr, nc, 'burn']);
+                recentlyAffected.add(`${nr}-${nc}`);
+                board[nr][nc] = { player: null, el: null };
+            }
+        }
+    } else if (el === 'water') {
+        for (const [nr, nc] of adj(r, c)) {
+            if (board[nr][nc].el === 'fire') {
+                removed.push([nr, nc, 'splash']);
+                recentlyAffected.add(`${nr}-${nc}`);
+                board[nr][nc] = { player: null, el: null };
+            }
+        }
+    }
+    return removed;
+}
+
+function adj(r, c) {
+    return [[-1,0],[1,0],[0,-1],[0,1]]
+        .map(([dr,dc]) => [r+dr, c+dc])
+        .filter(([nr,nc]) => nr>=0 && nr<GRID && nc>=0 && nc<GRID);
+}
+
+function getRooted() {
+    const rooted  = new Set();
+    const visited = new Set();
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            const key = `${r}-${c}`;
+            if (visited.has(key)) continue;
+            const cell = board[r][c];
+            if (cell.el !== 'earth') continue;
+            // BFS same-player earth cluster
+            const group = [];
+            const q = [[r, c]];
+            visited.add(key);
+            while (q.length) {
+                const [cr, cc] = q.shift();
+                group.push([cr, cc]);
+                for (const [nr, nc] of adj(cr, cc)) {
+                    const nk = `${nr}-${nc}`;
+                    if (!visited.has(nk) && board[nr][nc].el === 'earth' && board[nr][nc].player === cell.player) {
+                        visited.add(nk);
+                        q.push([nr, nc]);
+                    }
+                }
+            }
+            if (group.length >= 2) {
+                for (const [gr, gc] of group) rooted.add(`${gr}-${gc}`);
+            }
+        }
+    }
+    return rooted;
+}
+
+// ============================================================
+//  WIN / DRAW DETECTION
+// ============================================================
+function findWin(player) {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            if (board[r][c].player !== player) continue;
+            for (const [dr, dc] of dirs) {
+                const line = [[r, c]];
+                for (let s = 1; s < WIN; s++) {
+                    const [nr, nc] = [r+dr*s, c+dc*s];
+                    if (nr>=0&&nr<GRID&&nc>=0&&nc<GRID&&board[nr][nc].player===player) line.push([nr,nc]);
+                    else break;
+                }
+                if (line.length >= WIN) return line;
+            }
+        }
+    }
+    return [];
+}
+
+function boardFull() {
+    return board.every(row => row.every(cell => cell.player !== null));
+}
+
+function countOf(player) {
+    let n = 0;
+    for (const row of board) for (const cell of row) if (cell.player === player) n++;
+    return n;
+}
+
+function isPartOf3Chain(r, c, player) {
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (const [dr, dc] of dirs) {
+        let count = 1;
+        for (let s = 1; s < WIN; s++) {
+            const [nr,nc] = [r+dr*s, c+dc*s];
+            if (nr>=0&&nr<GRID&&nc>=0&&nc<GRID&&board[nr][nc].player===player) count++;
+            else break;
+        }
+        for (let s = 1; s < WIN; s++) {
+            const [nr,nc] = [r-dr*s, c-dc*s];
+            if (nr>=0&&nr<GRID&&nc>=0&&nc<GRID&&board[nr][nc].player===player) count++;
+            else break;
+        }
+        if (count >= 3) return true;
+    }
+    return false;
+}
+
+// ============================================================
+//  END GAME
+// ============================================================
+function endGame(winner, winLine) {
+    isOver = true;
+    for (const [wr, wc] of winLine) {
+        document.getElementById(`c-${wr}-${wc}`)?.classList.add('win-cell');
+    }
+    render();
+
+    const title = document.getElementById('go-title');
+    const msg   = document.getElementById('go-msg');
+    if (winner === 0) {
+        title.textContent = "Draw! 🤝";
+        msg.textContent   = "Equal tiles — a perfectly balanced game.";
+    } else {
+        const name = winner === 2 && gameMode === 'cpu' ? 'CPU' : `Player ${winner}`;
+        title.textContent = `${name} Wins! 🏆`;
+        msg.textContent   = `${countOf(winner)} tiles on the board.`;
+    }
+    log(winner === 0 ? "Draw!" : `Player ${winner} wins!`, 'sys');
+    setTimeout(() => document.getElementById('game-over').classList.add('show'), 800);
+}
+
+// ============================================================
+//  PRESSURE ZONES
+// ============================================================
+function getPressure() {
+    const zones = new Set();
+    const enemy = current === 1 ? 2 : 1;
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            if (board[r][c].player !== null) continue;
+            let ct = 0;
+            for (const [nr, nc] of adj(r, c)) if (board[nr][nc].player === enemy) ct++;
+            if (ct >= 2) zones.add(`${r}-${c}`);
+        }
+    }
+    return zones;
+}
+
+// ============================================================
+//  RENDER
+// ============================================================
+function render() {
+    const rooted   = getRooted();
+    const pressure = isOver ? new Set() : getPressure();
+
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            const key  = `${r}-${c}`;
+            const dom  = document.getElementById(`c-${r}-${c}`);
+            const data = board[r][c];
+
+            // Reset classes
+            dom.className = 'cell';
+            dom.innerHTML = '';
+
+            if (data.player === null) {
+                // Empty cell
+                if (!isOver) dom.classList.add('clickable');
+                if (pressure.has(key)) dom.classList.add('pressure');
+            } else {
+                dom.classList.add(`p${data.player}-owned`);
+
+                // Element icon
+                const icon = document.createElement('div');
+                icon.className = 'cell-icon';
+                icon.textContent = { fire:'🔥', water:'💧', earth:'🌱' }[data.el];
+                dom.appendChild(icon);
+
+                // Owner dot
+                const dot = document.createElement('div');
+                dot.className = `owner-dot p${data.player}-dot`;
+                dom.appendChild(dot);
+
+                // Rooted shield
+                if (data.el === 'earth' && rooted.has(key)) {
+                    dom.classList.add('rooted');
+                    const shield = document.createElement('span');
+                    shield.className = 'rooted-shield';
+                    shield.textContent = '🛡';
+                    dom.appendChild(shield);
+                }
+
+                // Overwrite target
+                if (owMode && data.player !== current && !isOver) {
+                    dom.classList.add('ow-target', 'clickable');
+                }
+            }
+
+            // Animations
+            if (key === justPlaced) dom.classList.add('just-placed');
+            if (recentlyAffected.has(key)) {
+                // Detect what removed it by checking the surrounding placed tile
+                // We'll just flash generic white — simpler
+                dom.classList.add('burn-flash');
+            }
+        }
+    }
+
+    // Panels
+    renderPanels();
+}
+
+function renderPanels() {
+    // Turn indicator
+    const isP1 = current === 1;
+    document.getElementById('turn-dot').style.background = isP1 ? 'var(--p1)' : 'var(--p2)';
+    const p2Name = gameMode === 'cpu' ? 'CPU' : 'Player 2';
+    document.getElementById('turn-label').textContent = isOver ? 'Game Over'
+        : isP1 ? "Player 1's Turn" : `${p2Name}'s Turn`;
+
+    // Active panel highlight
+    document.getElementById('panel-p1').className = `player-panel p1-panel${isP1 && !isOver ? ' active-p1' : ''}`;
+    document.getElementById('panel-p2').className = `player-panel p2-panel${!isP1 && !isOver ? ' active-p2' : ''}`;
+
+    // Counts
+    for (const p of [1, 2]) {
+        const fc = counts[p].fire, wc = counts[p].water;
+        document.getElementById(`p${p}-fire-ct`).textContent   = fc;
+        document.getElementById(`p${p}-water-ct`).textContent  = wc;
+        document.getElementById(`p${p}-fire-bar`).style.width  = `${(fc/FIRE_MAX)*100}%`;
+        document.getElementById(`p${p}-water-bar`).style.width = `${(wc/WATER_MAX)*100}%`;
+
+        const pill = document.getElementById(`p${p}-ow-pill`);
+        if (owUsed[p]) {
+            pill.textContent = '⚡ Overwrite: Used';
+            pill.className   = 'overwrite-pill';
+        } else {
+            pill.textContent = '⚡ Overwrite: Ready';
+            pill.className   = 'overwrite-pill ready';
+        }
+    }
+
+    // Element picker — show for current player
+    const cp  = counts[current];
+    document.getElementById('sel-fire-ct').textContent  = cp.fire;
+    document.getElementById('sel-water-ct').textContent = cp.water;
+
+    document.querySelectorAll('.pick-btn').forEach(btn => {
+        const el = btn.dataset.el;
+        btn.disabled = (el !== 'earth' && cp[el] <= 0);
+        btn.className = 'pick-btn';
+        if (el === selectedEl && !owMode) btn.classList.add(`sel-${el}`);
+    });
+
+    const owBtn = document.getElementById('ow-btn');
+    owBtn.disabled = owUsed[current] || isOver;
+    owBtn.className = `overwrite-action-btn${owMode ? ' active-ow' : ''}`;
+
+    // Hide picker during CPU turn
+    document.getElementById('elem-picker').style.opacity =
+        (gameMode === 'cpu' && current === 2) ? '0.4' : '1';
+    document.getElementById('elem-picker').style.pointerEvents =
+        (gameMode === 'cpu' && current === 2) ? 'none' : '';
+}
+
+// ============================================================
+//  ELEMENT / OVERWRITE SELECTION
+// ============================================================
+function selectElement(el) {
+    if (isOver) return;
+    if (el !== 'earth' && counts[current][el] <= 0) return;
+    selectedEl = el;
+    owMode = false;
+    renderPanels();
+}
+
+function toggleOverwrite() {
+    if (isOver || owUsed[current]) return;
+    owMode = !owMode;
+    render();
+}
+
+// ============================================================
+//  LOG
+// ============================================================
+function log(msg, who) {
+    const inner = document.getElementById('log-inner');
+    const line  = document.createElement('div');
+    const cls   = who === 1 ? 'p1-log' : who === 2 ? 'p2-log' : 'sys-log';
+    line.className = `log-line ${cls}`;
+    const prefix = who === 1 ? '▸ P1: ' : who === 2 ? '▸ P2: ' : '  ';
+    line.textContent = prefix + msg;
+    inner.insertBefore(line, inner.firstChild);
+    while (inner.children.length > 30) inner.removeChild(inner.lastChild);
+}
+
+// ============================================================
+//  CPU AI
+// ============================================================
+function doCpuMove() {
+    if (isOver || current !== 2) return;
+
+    const move = findBestMove(2);
+    if (!move) return;
+
+    selectedEl = move.el;
+    if (move.isOverwrite) {
+        owMode = true;
+        doPlace(move.r, move.c, true);
+    } else {
+        doPlace(move.r, move.c, false);
+    }
+}
+
+function findBestMove(player) {
+    const opp = player === 1 ? 2 : 1;
+    const elements = ['fire', 'water', 'earth'].filter(el =>
+        el === 'earth' || counts[player][el] > 0
+    );
+
+    let bestScore = -Infinity;
+    let bestMove  = null;
+
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            const cell = board[r][c];
+
+            // Normal placement on empty cell
+            if (cell.player === null) {
+                for (const el of elements) {
+                    const score = scoreMove(r, c, el, player, false);
+                    if (score > bestScore) { bestScore = score; bestMove = {r, c, el, isOverwrite: false}; }
+                }
+            }
+
+            // Overwrite (once per game)
+            if (!owUsed[player] && cell.player === opp && !isPartOf3Chain(r, c, opp)) {
+                for (const el of elements) {
+                    const score = scoreMove(r, c, el, player, true);
+                    if (score > bestScore) { bestScore = score; bestMove = {r, c, el, isOverwrite: true}; }
+                }
+            }
+        }
+    }
+
+    return bestMove;
+}
+
+function scoreMove(r, c, el, player, isOverwrite) {
+    const opp = player === 1 ? 2 : 1;
+
+    // Simulate
+    const savedBoard  = board.map(row => row.map(cell => ({...cell})));
+    const savedCounts = { 1: {...counts[1]}, 2: {...counts[2]} };
+
+    board[r][c] = { player, el };
+    if (el !== 'earth') counts[player][el]--;
+
+    const removed = resolveEffects(r, c, el, player);
+
+    let score = 0;
+
+    // 1. Win immediately
+    if (findWin(player).length >= WIN) score += 100000;
+
+    // 2. Block opponent win (check if opp had won BEFORE this move by temporarily restoring)
+    // Simpler: check if opponent can win in any single move on current board state
+    const oppThreat = findWin(opp).length >= WIN;
+    if (oppThreat) score -= 50000; // We didn't block a current threat (bad)
+
+    // 3. Build toward win — count longest line for self
+    score += longestLine(player) * 800;
+
+    // 4. Block opponent's best line
+    score -= longestLine(opp) * 600;
+
+    // 5. Removed opponent tiles
+    for (const [rr, rc, type] of removed) {
+        if (savedBoard[rr][rc].player === opp)     score += 400;
+        else if (savedBoard[rr][rc].player === player) score -= 200;
+    }
+
+    // 6. Earth cluster building
+    if (el === 'earth') {
+        let earthAdj = 0;
+        for (const [nr, nc] of adj(r, c)) {
+            if (board[nr][nc].el === 'earth' && board[nr][nc].player === player) earthAdj++;
+        }
+        score += earthAdj * 150;
+    }
+
+    // 7. Center preference
+    const dist = Math.abs(r - 2) + Math.abs(c - 2);
+    score += (4 - dist) * 25;
+
+    // 8. Overwrite premium
+    if (isOverwrite) score += 100;
+
+    // Restore
+    for (let br = 0; br < GRID; br++) for (let bc = 0; bc < GRID; bc++) board[br][bc] = savedBoard[br][bc];
+    counts[1] = savedCounts[1];
+    counts[2] = savedCounts[2];
+
+    return score;
+}
+
+function longestLine(player) {
+    let best = 0;
+    const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+    for (let r = 0; r < GRID; r++) {
+        for (let c = 0; c < GRID; c++) {
+            if (board[r][c].player !== player) continue;
+            for (const [dr, dc] of dirs) {
+                let len = 0;
+                for (let s = 0; s < WIN; s++) {
+                    const [nr, nc] = [r+dr*s, c+dc*s];
+                    if (nr>=0&&nr<GRID&&nc>=0&&nc<GRID&&board[nr][nc].player===player) len++;
+                    else break;
+                }
+                if (len > best) best = len;
+            }
+        }
+    }
+    return best;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+setMode('2p');
+</script>
+</body>
+</html>
